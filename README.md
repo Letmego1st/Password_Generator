@@ -1,28 +1,41 @@
 # Password_Generator
 
-Description: 
+A sleek, mobile-first password generator that runs entirely in your browser.
+Nothing you generate is sent anywhere or saved — passwords exist only on
+your device, and the recent-history list lives in memory for the current
+session only.
 
-A password is randomly generated based on criteria that the user provides when prompted.
+## Features
 
-When the user clicks the button "Generate Password" they are first promoted for password length. If outside the range of 8-128, the user is prompted to once again enter a password lengthw within the range. The prompt will loop until the user enters a valid number.
+- **Cryptographically secure randomness** via `crypto.getRandomValues`, with
+  rejection sampling so every character is chosen without modulo bias
+  (no `Math.random` anywhere).
+- **Guaranteed coverage** — every password contains at least one character
+  from each character type you select, shuffled into unpredictable positions.
+- **Length slider + number input** (8–64 characters, default 16).
+- **Toggles** for lowercase, uppercase, numbers, and symbols (at least one
+  type always stays on), plus an **exclude look-alikes** option that removes
+  ambiguous characters like `0 O 1 l I`.
+- **Strength meter** with an entropy estimate in bits.
+- **One-tap copy** to the clipboard with confirmation feedback, and a
+  regenerate button.
+- **Session-only recent history** with per-item copy and a clear button.
+- **Accessible**: labeled controls, visible focus states, high contrast in
+  light and dark mode, and `prefers-reduced-motion` support.
+- **Add to Home Screen** ready, with theme color and an inline SVG icon.
+- **Self-contained**: all CSS and JavaScript are inline in `index.html` —
+  no CDNs, no external assets, works offline once loaded.
 
-The program then prompts the user to define if they would like to include numbers, characters, uppercase and/or lowercase letters. If the user selects none to all criteria, the program will ask it to select at least each one and will loop back through the prompts.
+## Usage
 
-When all parameters have been defined, the password will appear within the password box.
+Open `index.html` in any modern browser (or visit the deployed page below),
+adjust the length and character types, then copy your password. Changing any
+option instantly generates a fresh password.
 
-Technologies Used: HTML, CSS, JavaScript
+## Technologies Used
 
-USAGE
+HTML, CSS, JavaScript (Web Crypto API)
 
-
-![03-javascript-homework-demo](https://user-images.githubusercontent.com/119816112/220478017-c7a8fe04-4f18-4ada-a03e-9bb568834e3c.png)
-
-Deploy
-
-
-
-
+## Deploy
 
 https://letmego1st.github.io/Password_Generator/
-
-
