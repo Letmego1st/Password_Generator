@@ -10,18 +10,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Password Gen" />
 <title>Password Generator — strong passwords, generated locally</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Ccircle cx='26' cy='26' r='11' fill='none' stroke='%2338e1c6' stroke-width='6'/%3E%3Cpath d='M34 34 L50 50 M44 44 l6-6 M39 39 l5-5' stroke='%2338e1c6' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Ccircle cx='26' cy='26' r='11' fill='none' stroke='%234da3ff' stroke-width='6'/%3E%3Cpath d='M34 34 L50 50 M44 44 l6-6 M39 39 l5-5' stroke='%234da3ff' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
 <style>
   :root{
     --bg:#0b1020; --bg2:#131a33;
     --card:rgba(255,255,255,.06); --card-border:rgba(255,255,255,.14);
     --text:#f4f6ff; --muted:#b9c2e0; --faint:#8f9ac2;
-    --accent:#38e1c6; --accent-ink:#04241d;
-    --accent2:#7c8cff;
+    --accent:#4da3ff; --accent-ink:#06182e;
+    --accent2:#8fa3bf;
     --field:rgba(0,0,0,.35); --field-border:rgba(255,255,255,.18);
     --track:rgba(255,255,255,.16);
-    --digit:#ffd166; --symbol:#ff8fab;
-    --weak:#ff6b6b; --fair:#ffb35c; --good:#ffe066; --strong:#51e07a; --excellent:#38e1c6;
+    --digit:#9fd0ff; --symbol:#c3cede;
+    --weak:#e07a7a; --fair:#d9a05b; --good:#8fb8dd; --strong:#5ea8e6; --excellent:#2f7fd0;
     --radius:20px;
     --shadow:0 24px 60px rgba(0,0,0,.45);
   }
@@ -30,23 +30,24 @@
       --bg:#eef1fb; --bg2:#dde6ff;
       --card:rgba(255,255,255,.82); --card-border:rgba(20,30,80,.14);
       --text:#101736; --muted:#3d4878; --faint:#5a679c;
-      --accent:#007a66; --accent-ink:#ffffff;
-      --accent2:#3b4fd8;
+      --accent:#1d6fb8; --accent-ink:#ffffff;
+      --accent2:#5b6b7f;
       --field:#ffffff; --field-border:rgba(20,30,80,.25);
       --track:rgba(20,30,80,.18);
-      --digit:#9a6200; --symbol:#c2184f;
-      --weak:#c62828; --fair:#b35c00; --good:#7a6400; --strong:#147a34; --excellent:#007a66;
+      --digit:#1d6fb8; --symbol:#54677c;
+      --weak:#b23a3a; --fair:#9a6a1f; --good:#4a7ca5; --strong:#2f7fd0; --excellent:#155a94;
       --shadow:0 24px 50px rgba(35,50,120,.18);
     }
   }
   *{box-sizing:border-box}
+  button,input,label{-webkit-tap-highlight-color:transparent; touch-action:manipulation}
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0; min-height:100dvh; color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:
       radial-gradient(900px 520px at 85% -10%, rgba(124,140,255,.35), transparent 60%),
-      radial-gradient(760px 480px at -10% 110%, rgba(56,225,198,.28), transparent 60%),
+      radial-gradient(760px 480px at -10% 110%, rgba(77,163,255,.28), transparent 60%),
       linear-gradient(160deg,var(--bg),var(--bg2));
     padding:max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
     display:flex; justify-content:center; align-items:flex-start;
@@ -284,6 +285,8 @@
       <button type="button" class="btn btn-ghost" id="copyBtn2">Copy</button>
     </div>
 
+    <p class="hint" id="statusLine" role="status" aria-live="polite" style="min-height:1.2em;font-weight:650"></p>
+
     <div class="history">
       <div class="history-head">
         <span class="field-label" id="historyLabel">Recent (this session only)</span>
@@ -337,11 +340,12 @@ var els = {
   historyList: document.getElementById("historyList"),
   historyEmpty: document.getElementById("historyEmpty"),
   clearHistory: document.getElementById("clearHistory"),
-  announcer: document.getElementById("announcer")
+  announcer: document.getElementById("announcer"),
+  statusLine: document.getElementById("statusLine")
 };
 
 var currentPassword = "";
-var history = []; // session-only, in memory; never persisted
+var recentPasswords = []; // session-only, in memory; never persisted. NOT named "history": window.history is read-only and a strict-mode assignment to it throws, killing all button wiring on iOS Safari.
 
 /* ---------- Cryptographically secure, unbiased randomness ---------- */
 // Returns an integer in [0, max) with no modulo bias: values in the
@@ -449,7 +453,7 @@ function renderStrength() {
 
 function renderHistory() {
   els.historyList.textContent = "";
-  history.forEach(function (pw) {
+  recentPasswords.forEach(function (pw) {
     var li = document.createElement("li");
     var code = document.createElement("code");
     code.textContent = pw;
@@ -463,22 +467,32 @@ function renderHistory() {
     li.appendChild(btn);
     els.historyList.appendChild(li);
   });
-  els.historyEmpty.hidden = history.length > 0;
-  els.clearHistory.hidden = history.length === 0;
+  els.historyEmpty.hidden = recentPasswords.length > 0;
+  els.clearHistory.hidden = recentPasswords.length === 0;
 }
 
-function announce(msg) { els.announcer.textContent = msg; }
+function announce(msg) { els.announcer.textContent = msg; if (els.statusLine) els.statusLine.textContent = msg; }
 
 function refresh(addToHistory) {
+  try {
+  if (!(window.crypto && window.crypto.getRandomValues)) {
+    announce("Secure randomness is not available in this browser view. Open this page directly in Safari over HTTPS and try again.");
+    return false;
+  }
   currentPassword = generatePassword();
   renderPassword(currentPassword);
   renderStrength();
   if (addToHistory) {
-    history.unshift(currentPassword);
-    history = history.slice(0, HISTORY_LIMIT);
+    recentPasswords.unshift(currentPassword);
+    recentPasswords = recentPasswords.slice(0, HISTORY_LIMIT);
     renderHistory();
   }
   resetCopyButtons();
+  return true;
+  } catch (err) {
+    announce("Something went wrong generating a password. Tap Generate to try again.");
+    return false;
+  }
 }
 
 /* ---------- Copy ---------- */
@@ -501,40 +515,49 @@ function markCopied(btn) {
   }, 2000));
 }
 function copyText(text, btn) {
-  function fallback() {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
+  if (!text) { announce("Generate a password first, then copy it."); return; }
+  // iOS Safari: do the legacy copy synchronously inside the tap gesture.
+  // Trying navigator.clipboard first and falling back after its promise
+  // rejects loses the user-gesture context, so execCommand then fails too.
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "0";
+  ta.style.left = "0";
+  ta.style.width = "1px";
+  ta.style.height = "1px";
+  ta.style.opacity = "0.01";
+  document.body.appendChild(ta);
+  var ok = false;
+  try {
+    ta.focus();
     ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    if (ok) markCopied(btn);
-    else announce("Copy failed — select the password and copy it manually.");
-  }
+    ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+  } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (ok) { markCopied(btn); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { markCopied(btn); }, fallback);
+    navigator.clipboard.writeText(text).then(function () { markCopied(btn); }, function () {
+      announce("Copy did not work here — long-press the password above and tap Copy.");
+    });
   } else {
-    fallback();
+    announce("Copy did not work here — long-press the password above and tap Copy.");
   }
 }
 
 /* ---------- Wiring ---------- */
 els.generate.addEventListener("click", function () {
-  refresh(true);
-  announce("New password generated.");
+  if (refresh(true)) announce("New password generated.");
 });
 els.regen.addEventListener("click", function () {
-  refresh(true);
-  announce("New password generated.");
+  if (refresh(true)) announce("New password generated.");
 });
 els.copy.addEventListener("click", function () { copyText(currentPassword, els.copy); });
 els.copy2.addEventListener("click", function () { copyText(currentPassword, els.copy2); });
 els.clearHistory.addEventListener("click", function () {
-  history = [];
+  recentPasswords = [];
   renderHistory();
   announce("History cleared.");
 });
@@ -578,6 +601,7 @@ els.ambiguous.addEventListener("change", function () { refresh(false); });
 
 /* Start with a fresh password ready to copy. */
 refresh(true);
+if (currentPassword) announce("Password ready — tap Generate for a new one, or Copy to copy it.");
 </script>
 </body>
 </html>
